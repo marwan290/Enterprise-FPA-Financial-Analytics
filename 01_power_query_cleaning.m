@@ -25,7 +25,7 @@
 // QUERY: GL
 // #############################################################################
 let
-    Source = Excel.Workbook(File.Contents("Data file for students.xlsx"), null, true),
+    Source = Excel.Workbook(File.Contents("E:\Enterprise FP&A & General Ledger Analytics\Data file for students.xlsx"), null, true),
     GL_Sheet = Source{[Item="GL", Kind="Sheet"]}[Data],
     #"Promoted Headers" = Table.PromoteHeaders(GL_Sheet, [PromoteAllScalars=true]),
     #"Removed Junk Columns" = Table.SelectColumns(#"Promoted Headers", {"EntryNo", "Date", "Territory_key", "Account_key", "Details", "Amount"}),
@@ -49,7 +49,7 @@ in
 // measures via Report = "Profit and Loss". It closes P&L into Retained Earnings.
 // #############################################################################
 let
-    Source = Excel.Workbook(File.Contents("Data file for students.xlsx"), null, true),
+    Source = Excel.Workbook(File.Contents("E:\Enterprise FP&A & General Ledger Analytics\Data file for students.xlsx"), null, true),
     CoA_Sheet = Source{[Item="Chart of Accounts", Kind="Sheet"]}[Data],
     #"Promoted Headers" = Table.PromoteHeaders(CoA_Sheet, [PromoteAllScalars=true]),
     #"Selected Columns" = Table.SelectColumns(#"Promoted Headers", {"Account_key", "Report", "Class", "SubClass", "SubClass2", "Account", "SubAccount"}),
@@ -117,7 +117,7 @@ in
 // Quarter/QuarterLabel→QuarterNumber.
 // #############################################################################
 let
-    Source = Excel.Workbook(File.Contents("Data file for students.xlsx"), null, true),
+    Source = Excel.Workbook(File.Contents("E:\Enterprise FP&A & General Ledger Analytics\Data file for students.xlsx"), null, true),
     Calendar_Sheet = Source{[Item="Calendar", Kind="Sheet"]}[Data],
     #"Promoted Headers" = Table.PromoteHeaders(Calendar_Sheet, [PromoteAllScalars=true]),
     #"Selected Columns" = Table.SelectColumns(#"Promoted Headers", {"Date", "Year", "Quarter", "Month", "Day"}),
@@ -151,7 +151,7 @@ in
 // QUERY: Territory
 // #############################################################################
 let
-    Source = Excel.Workbook(File.Contents("Data file for students.xlsx"), null, true),
+    Source = Excel.Workbook(File.Contents("E:\Enterprise FP&A & General Ledger Analytics\Data file for students.xlsx"), null, true),
     Territory_Sheet = Source{[Item="Territory", Kind="Sheet"]}[Data],
     #"Promoted Headers" = Table.PromoteHeaders(Territory_Sheet, [PromoteAllScalars=true]),
     #"Selected Columns" = Table.SelectColumns(#"Promoted Headers", {"Territory_key", "Country", "Region"}),
@@ -181,7 +181,7 @@ in
 // NO relationship to GL — prevents ambiguous M:M paths.
 // #############################################################################
 let
-    Source = Excel.Workbook(File.Contents("Data file for students.xlsx"), null, true),
+    Source = Excel.Workbook(File.Contents("E:\Enterprise FP&A & General Ledger Analytics\Data file for students.xlsx"), null, true),
     CF_Sheet = Source{[Item="CashFlow_St", Kind="Sheet"]}[Data],
     #"Promoted Headers" = Table.PromoteHeaders(CF_Sheet, [PromoteAllScalars=true]),
     #"Selected Columns" = Table.SelectColumns(#"Promoted Headers", {"Type", "Subtype", "Account", "SubAccount", "ValueType", "Account_key"}),
@@ -236,7 +236,7 @@ in
 // NO relationship to GL — TREATAS in DAX.
 // #############################################################################
 let
-    Source = Excel.Workbook(File.Contents("Data file for students.xlsx"), null, true),
+    Source = Excel.Workbook(File.Contents("E:\Enterprise FP&A & General Ledger Analytics\Data file for students.xlsx"), null, true),
     SoCE_Sheet = Source{[Item="SoCE_St", Kind="Sheet"]}[Data],
     #"Promoted Headers" = Table.PromoteHeaders(SoCE_Sheet, [PromoteAllScalars=true]),
     #"Selected Columns" = Table.SelectColumns(#"Promoted Headers", {"Type", "Account", "Balancetype", "Account_key"}),

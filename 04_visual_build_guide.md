@@ -25,7 +25,7 @@ Banners like *“tables have incomplete or no data”* appear because PBIP opens
 7. Pages stay blank until you add visuals below (expected).
 
 **If Refresh fails:** Transform data → parameter `pDataFilePath` =  
-`Data file for students.xlsx`.
+`E:\Enterprise FP&A & General Ledger Analytics\Data file for students.xlsx`.
 
 ---
 

@@ -1,4 +1,4 @@
-expression pDataFilePath = "Data file for students.xlsx" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+expression pDataFilePath = "E:\Enterprise FP&A & General Ledger Analytics\Data file for students.xlsx" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: 7c8d9e0f-1a2b-3c4d-5e6f-7a8b9c0d1e2f
 
 	annotation PBI_ResultType = Text

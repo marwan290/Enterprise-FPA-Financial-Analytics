@@ -93,7 +93,7 @@ Implemented in Power Query (M) on each table partition and documented in `01_pow
 
 Highlights:
 
-- **Parameterized source** — `pDataFilePath` points at `Data file for students.xlsx` (update to your full local path after clone if refresh fails).
+- **Parameterized source** — `pDataFilePath` must be a **full absolute Windows path** to `Data file for students.xlsx` (Power BI `File.Contents` rejects relative paths).
 - **GL** — promote headers, drop trailing/`Unnamed` columns, typed keys and amounts, keep signed `Amount`.
 - **Chart of Accounts** — hierarchy + `ReportSort` / `ClassSort` / account sort columns for matrix order.
 - **Calendar** — typed dates; `MonthYearSort` / related sorts so time axes are chronological (not alpha).
@@ -138,16 +138,15 @@ Separate **Total Assets** vs **Liabilities & Equity** (no combined 2× total). L
 
 Slicers (Year, Month, Region, Country, Class, Account, Details), transaction/journal/debit/credit/net cards, and GL line table for audit.
 
-### Screenshots (add after publish)
+### Screenshots
 
-Place PNGs under `docs/screenshots/` and link them here:
+![Executive Summary](docs/screenshots/01_executive_summary.jpg)
 
-```markdown
-![Executive Summary](docs/screenshots/01_executive_summary.png)
-![Income Statement](docs/screenshots/02_income_statement.png)
-![Balance Sheet & Cash Flow](docs/screenshots/03_balance_sheet_cash_flow.png)
-![GL Audit](docs/screenshots/04_gl_audit.png)
-```
+![Income Statement](docs/screenshots/02_income_statement.jpg)
+
+![Balance Sheet & Cash Flow](docs/screenshots/03_balance_sheet_cash_flow.jpg)
+
+![GL Audit](docs/screenshots/04_gl_audit.jpg)
 
 ---
 
@@ -156,9 +155,9 @@ Place PNGs under `docs/screenshots/` and link them here:
 1. Install a current **Power BI Desktop** build with **PBIP / PBIR** support (Developer mode).
 2. Clone this repository and note the folder that contains `Enterprise_FPA_Financial_Analytics.pbip` and `Data file for students.xlsx`.
 3. Double-click **`Enterprise_FPA_Financial_Analytics.pbip`** (or File → Open).
-4. If refresh fails on the Excel path:
-   - **Transform data → Edit parameters** → set `pDataFilePath` to the **full path** of `Data file for students.xlsx` on your machine  
-   - Example: `C:\Users\<you>\...\Enterprise-FPA-General-Ledger-Analytics\Data file for students.xlsx`
+4. Confirm **Transform data → Edit parameters → `pDataFilePath`** is the full absolute path, e.g.  
+   `E:\Enterprise FP&A & General Ledger Analytics\Data file for students.xlsx`  
+   (On another PC, point it at that machine’s full path to the same Excel file.)
 5. **Home → Refresh** and wait for all queries (`GL`, CoA, Calendar, Territory, CashFlow_St, SoCE_St, `_Measures`, `PnL_Bridge`).
 6. Optional: Model view → right-click `Calendar` → **Mark as date table** → `Date`.
 7. Smoke-check (unfiltered anchors may vary slightly by Desktop build): Revenue / Net Profit / Cash / Assets ≈ L&E.
