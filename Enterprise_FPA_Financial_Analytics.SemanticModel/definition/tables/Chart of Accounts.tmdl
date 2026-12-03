@@ -1,0 +1,176 @@
+table 'Chart of Accounts'
+	lineageTag: 0344f641-106f-411c-b0ad-f9dbb4422f82
+
+	column Account_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 05f4a993-6898-4e39-92dc-6e6e8b14172a
+		summarizeBy: none
+		sourceColumn: Account_key
+
+		annotation SummarizationSetBy = User
+
+	column Report
+		dataType: string
+		lineageTag: be213869-74bd-44d2-8e25-cdeaf68a5e34
+		summarizeBy: none
+		sourceColumn: Report
+
+		annotation SummarizationSetBy = User
+
+	column Statement
+		dataType: string
+		lineageTag: 68cf7881-bdd6-4b7a-8850-dfd914bd7045
+		summarizeBy: none
+		sourceColumn: Statement
+
+		annotation SummarizationSetBy = User
+
+	column IsAdjusting
+		dataType: boolean
+		lineageTag: dc25169e-4707-4042-bc3d-4d685440d5c3
+		summarizeBy: none
+		sourceColumn: IsAdjusting
+
+		annotation SummarizationSetBy = User
+
+	column Class
+		dataType: string
+		lineageTag: 74c5ce5f-c05d-4d23-b2ba-27e79de49b90
+		summarizeBy: none
+		sourceColumn: Class
+		sortByColumn: ClassSort
+
+		annotation SummarizationSetBy = User
+
+	column SubClass
+		dataType: string
+		lineageTag: bc848239-e584-4213-9857-b2f2bdd52499
+		summarizeBy: none
+		sourceColumn: SubClass
+		sortByColumn: SubClassSort
+
+		annotation SummarizationSetBy = User
+
+	column SubClass2
+		dataType: string
+		lineageTag: 31b1418b-bd86-48e1-9980-07bf5b3a19d1
+		summarizeBy: none
+		sourceColumn: SubClass2
+		sortByColumn: SubClass2Sort
+
+		annotation SummarizationSetBy = User
+
+	column Account
+		dataType: string
+		lineageTag: cedcf8e0-5bfd-4718-9f1f-a03757bb108b
+		summarizeBy: none
+		sourceColumn: Account
+		sortByColumn: AccountSort
+
+		annotation SummarizationSetBy = User
+
+	column SubAccount
+		dataType: string
+		lineageTag: f06ed89b-4db4-40fc-af9a-329429dbe3d4
+		summarizeBy: none
+		sourceColumn: SubAccount
+		sortByColumn: SubAccountSort
+
+		annotation SummarizationSetBy = User
+
+	column ReportSort
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 078e9b25-e452-4e38-933b-c5c418af3b20
+		summarizeBy: none
+		sourceColumn: ReportSort
+
+		annotation SummarizationSetBy = User
+
+	column ClassSort
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: eb027809-cd0b-4252-be68-03b2ac7666c5
+		summarizeBy: none
+		sourceColumn: ClassSort
+
+		annotation SummarizationSetBy = User
+
+	column SubClassSort
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: af3edd53-7e2c-4fc4-9a9b-8f88d5abe8db
+		summarizeBy: none
+		sourceColumn: SubClassSort
+
+		annotation SummarizationSetBy = User
+
+	column SubClass2Sort
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0412b385-90ec-46e3-ad84-f43a39bd601d
+		summarizeBy: none
+		sourceColumn: SubClass2Sort
+
+		annotation SummarizationSetBy = User
+
+	column AccountSort
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 694f8c20-3746-4776-ada3-d05d3956fc2d
+		summarizeBy: none
+		sourceColumn: AccountSort
+
+		annotation SummarizationSetBy = User
+
+	column SubAccountSort
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: cb7e05f9-6540-4315-a1a2-6c1ca6265b14
+		summarizeBy: none
+		sourceColumn: SubAccountSort
+
+		annotation SummarizationSetBy = User
+
+	column FS_SortOrder
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bd36d86b-65fc-4eea-ab5e-fa6c9b9930a8
+		summarizeBy: none
+		sourceColumn: FS_SortOrder
+
+		annotation SummarizationSetBy = User
+
+	partition 'Chart of Accounts' = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(pDataFilePath), null, true),
+				    CoA_Sheet = Source{[Item="Chart of Accounts", Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(CoA_Sheet, [PromoteAllScalars=true]),
+				    #"Selected Columns" = Table.SelectColumns(#"Promoted Headers", {"Account_key", "Report", "Class", "SubClass", "SubClass2", "Account", "SubAccount"}),
+				    #"Trimmed Text" = Table.TransformColumns(#"Selected Columns", {{"Report", each if _ = null then null else Text.Trim(Text.Clean(_)), type text}, {"Class", each if _ = null then null else Text.Trim(Text.Clean(_)), type text}, {"SubClass", each if _ = null then null else Text.Trim(Text.Clean(_)), type text}, {"SubClass2", each if _ = null then null else Text.Trim(Text.Clean(_)), type text}, {"Account", each if _ = null then null else Text.Trim(Text.Clean(_)), type text}, {"SubAccount", each if _ = null then null else Text.Trim(Text.Clean(_)), type text}}),
+				    #"Changed Types" = Table.TransformColumnTypes(#"Trimmed Text", {{"Account_key", Int64.Type}, {"Report", type text}, {"Class", type text}, {"SubClass", type text}, {"SubClass2", type text}, {"Account", type text}, {"SubAccount", type text}}),
+				    #"Added IsAdjusting" = Table.AddColumn(#"Changed Types", "IsAdjusting", each [Report] = "Adjusting" or [Account_key] = 1010, type logical),
+				    #"Added Statement" = Table.AddColumn(#"Added IsAdjusting", "Statement", each if [Report] = "Balance Sheet" then "Balance Sheet" else if [Report] = "Profit and Loss" then "Income Statement" else if [Report] = "Adjusting" then "Adjusting" else "Other", type text),
+				    #"Added ReportSort" = Table.AddColumn(#"Added Statement", "ReportSort", each if [Report] = "Balance Sheet" then 1 else if [Report] = "Profit and Loss" then 2 else if [Report] = "Adjusting" then 9 else 99, Int64.Type),
+				    #"Added ClassSort" = Table.AddColumn(#"Added ReportSort", "ClassSort", each if [Class] = "Assets" then 10 else if [Class] = "Liabilities and Owners Equity" then 20 else if [Class] = "Trading account" then 30 else if [Class] = "Operating account" then 40 else if [Class] = "Non-operating" then 50 else if [Class] = "Interest & Tax" then 60 else if [Class] = "Adjusting" then 90 else 99, Int64.Type),
+				    #"Added SubClassSort" = Table.AddColumn(#"Added ClassSort", "SubClassSort", each if [SubClass] = "Assets" then 10 else if [SubClass] = "Liabilities" then 20 else if [SubClass] = "Owners Equity" then 30 else if [SubClass] = "Sales" then 40 else if [SubClass] = "Cost of Sales" then 50 else if [SubClass] = "Operating Expenses" then 60 else if [SubClass] = "Depreciation & Amortization" then 70 else if [SubClass] = "Interest Income" then 80 else if [SubClass] = "Gain/Loss on Sales of Asset" then 81 else if [SubClass] = "Exchange Loss/Gain" then 82 else if [SubClass] = "Dividend Income" then 83 else if [SubClass] = "Interest Expense" then 90 else if [SubClass] = "Taxation" then 91 else if [SubClass] = "Adjusting" then 99 else 50, Int64.Type),
+				    #"Added SubClass2Sort" = Table.AddColumn(#"Added SubClassSort", "SubClass2Sort", each if [SubClass2] = "Current Assets" then 10 else if [SubClass2] = "Non-Current Assets" then 20 else if [SubClass2] = "Current Liabilities" then 30 else if [SubClass2] = "Long Term Liabilities" then 40 else if [SubClass2] = "Share Capital" then 50 else if [SubClass2] = "Share Premium" then 51 else if [SubClass2] = "Retained Earnings" then 52 else if [SubClass2] = "Sales" then 60 else if [SubClass2] = "Cost of Sales" then 70 else if [SubClass2] = "Sales & Distribution" then 80 else if [SubClass2] = "Marketing" then 81 else if [SubClass2] = "Administration" then 82 else if [SubClass2] = "Depreciation" then 90 else if [SubClass2] = "Amortization" then 91 else if [SubClass2] = "Interest Income" then 100 else if [SubClass2] = "Gain/Loss on Sales of Asset" then 101 else if [SubClass2] = "Exchange Loss/Gain" then 102 else if [SubClass2] = "Dividend Income" then 103 else if [SubClass2] = "Interest Expense" then 110 else if [SubClass2] = "Taxation" then 111 else if [SubClass2] = "Adjusting" then 999 else 50, Int64.Type),
+				    #"Added AccountSort" = Table.AddColumn(#"Added SubClass2Sort", "AccountSort", each [Account_key], Int64.Type),
+				    #"Added SubAccountSort" = Table.AddColumn(#"Added AccountSort", "SubAccountSort", each [Account_key], Int64.Type),
+				    #"Added FS_SortOrder" = Table.AddColumn(#"Added SubAccountSort", "FS_SortOrder", each [ReportSort] * 1000000 + [ClassSort] * 10000 + [SubClass2Sort] * 100 + Number.Mod([Account_key], 100), Int64.Type),
+				    Final = Table.ReorderColumns(#"Added FS_SortOrder", {"Account_key", "Report", "Statement", "IsAdjusting", "Class", "SubClass", "SubClass2", "Account", "SubAccount", "ReportSort", "ClassSort", "SubClassSort", "SubClass2Sort", "AccountSort", "SubAccountSort", "FS_SortOrder"})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

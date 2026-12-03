@@ -1,0 +1,468 @@
+// 02_dax_measures.dax — DAX-safe names (no & in measure names)
+// Gross Margin Pct / Net Margin Pct / YoY Growth Pct / MoM Pct / Revenue YoY Pct etc.
+// DA = Depreciation & Amortization; Interest and Tax = Interest & Tax class
+// Cash and Cash Equivalents filters CoA Account literal "Cash & Cash Equivalents"
+
+// Format: #,##0.00 | Folder: 00 Core Ledger
+Total Amount =
+SUM ( GL[Amount] )
+
+// Format: #,##0 | Folder: 00 Core Ledger
+Transaction Count =
+COUNTROWS ( GL )
+
+// Format: #,##0 | Folder: 00 Core Ledger
+Journal Count =
+DISTINCTCOUNT ( GL[JournalKey] )
+
+// Format: #,##0.00 | Folder: 00 Core Ledger
+Reconciliation Check =
+VAR Assets = CALCULATE ( [Total Amount], 'Chart of Accounts'[Class] = "Assets" )
+VAR LE = CALCULATE ( [Total Amount], 'Chart of Accounts'[Class] = "Liabilities and Owners Equity" )
+RETURN Assets - LE
+
+// Format: #,##0.00 | Folder: 00 Core Ledger
+Debit Amount =
+SUMX ( FILTER ( GL, GL[Amount] < 0 ), - GL[Amount] )
+
+// Format: #,##0.00 | Folder: 00 Core Ledger
+Credit Amount =
+SUMX ( FILTER ( GL, GL[Amount] > 0 ), GL[Amount] )
+
+// Format: #,##0.00 | Folder: 01 Profit and Loss
+Revenue =
+CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[Report] = "Profit and Loss",
+    'Chart of Accounts'[SubClass] = "Sales"
+)
+
+// Format: #,##0.00 | Folder: 01 Profit and Loss
+COGS =
+CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[Report] = "Profit and Loss",
+    'Chart of Accounts'[Account_key] = 230
+)
+
+// Format: #,##0.00 | Folder: 01 Profit and Loss
+Gross Profit =
+[Revenue] + [COGS]
+
+// Format: 0.0% | Folder: 01 Profit and Loss
+Gross Margin Pct =
+DIVIDE ( [Gross Profit], [Revenue] )
+
+// Format: #,##0.00 | Folder: 01 Profit and Loss
+Operating Expenses =
+CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[Report] = "Profit and Loss",
+    'Chart of Accounts'[SubClass] = "Operating Expenses"
+)
+
+// Format: #,##0.00 | Folder: 01 Profit and Loss
+DA =
+CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[Report] = "Profit and Loss",
+    'Chart of Accounts'[SubClass] = "Depreciation & Amortization"
+)
+
+// Format: #,##0.00 | Folder: 01 Profit and Loss
+OPEX Total =
+CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[Report] = "Profit and Loss",
+    'Chart of Accounts'[Class] = "Operating account"
+)
+
+// Format: #,##0.00 | Folder: 01 Profit and Loss
+Operating Profit =
+[Gross Profit] + [OPEX Total]
+
+// Format: #,##0.00 | Folder: 01 Profit and Loss
+Non Operating Net =
+CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[Report] = "Profit and Loss",
+    'Chart of Accounts'[Class] = "Non-operating"
+)
+
+// Format: #,##0.00 | Folder: 01 Profit and Loss
+Interest and Tax =
+CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[Report] = "Profit and Loss",
+    'Chart of Accounts'[Class] = "Interest & Tax"
+)
+
+// Format: #,##0.00 | Folder: 01 Profit and Loss
+Net Profit =
+CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[Report] = "Profit and Loss"
+)
+
+// Format: 0.0% | Folder: 01 Profit and Loss
+Net Margin Pct =
+DIVIDE ( [Net Profit], [Revenue] )
+
+// Format: 0.0% | Folder: 01 Profit and Loss
+Operating Margin Pct =
+DIVIDE ( [Operating Profit], [Revenue] )
+
+// Format: #,##0.00 | Folder: 01 Profit and Loss
+IS Amount =
+CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[Report] = "Profit and Loss"
+)
+
+// Format: #,##0.00 | Folder: 01 Profit and Loss
+Actuals =
+[IS Amount]
+
+// Format: 0.0% | Folder: 01 Profit and Loss
+Pct of Revenue =
+DIVIDE ( [Total Amount], CALCULATE ( [Revenue], ALL ( 'Chart of Accounts' ) ) )
+
+// Format: #,##0.00 | Folder: 01 Profit and Loss
+Expense Abs by Account =
+CALCULATE ( ABS ( [Total Amount] ), 'Chart of Accounts'[Class] = "Operating account" )
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+Cumulative Balance =
+VAR MaxDate = MAX ( Calendar[Date] )
+RETURN IF ( ISBLANK ( MaxDate ), BLANK (),
+    CALCULATE ( [Total Amount], FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate ) ) )
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+BS Cumulative Balance =
+VAR MaxDate = MAX ( Calendar[Date] )
+RETURN IF ( ISBLANK ( MaxDate ), BLANK (),
+    CALCULATE (
+        [Total Amount],
+        'Chart of Accounts'[Report] = "Balance Sheet",
+        FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+    ) )
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+Total Assets =
+VAR MaxDate = MAX ( Calendar[Date] )
+RETURN CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[Class] = "Assets",
+    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+)
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+Total Liabilities =
+VAR MaxDate = MAX ( Calendar[Date] )
+RETURN CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[SubClass] = "Liabilities",
+    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+)
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+Total Equity =
+VAR MaxDate = MAX ( Calendar[Date] )
+RETURN CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[SubClass] = "Owners Equity",
+    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+)
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+Liabilities And Equity =
+VAR MaxDate = MAX ( Calendar[Date] )
+RETURN CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[Class] = "Liabilities and Owners Equity",
+    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+)
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+Cash and Cash Equivalents =
+VAR MaxDate = MAX ( Calendar[Date] )
+RETURN CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[Account] = "Cash & Cash Equivalents",
+    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+)
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+Cash Balance =
+[Cash and Cash Equivalents]
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+Current Assets =
+VAR MaxDate = MAX ( Calendar[Date] )
+RETURN CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[SubClass2] = "Current Assets",
+    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+)
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+Current Liabilities =
+VAR MaxDate = MAX ( Calendar[Date] )
+RETURN CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[SubClass2] = "Current Liabilities",
+    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+)
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+Working Capital =
+[Current Assets] - [Current Liabilities]
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+Non Current Assets =
+VAR MaxDate = MAX ( Calendar[Date] )
+RETURN CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[SubClass2] = "Non-Current Assets",
+    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+)
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+Long Term Liabilities =
+VAR MaxDate = MAX ( Calendar[Date] )
+RETURN CALCULATE (
+    [Total Amount],
+    'Chart of Accounts'[SubClass2] = "Long Term Liabilities",
+    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+)
+
+// Format: #,##0.00 | Folder: 02 Balance Sheet
+Balance Check =
+[Total Assets] - [Liabilities And Equity]
+
+// Format: #,##0.00 | Folder: 03 Cash Flow and SoCE
+CF Period Movement =
+VAR Accts = VALUES ( CashFlow_St[Account_key] )
+VAR VT = SELECTEDVALUE ( CashFlow_St[ValueType] )
+VAR SignRule = SELECTEDVALUE ( CashFlow_St[SignRule], 1 )
+VAR Base =
+    SWITCH (
+        TRUE (),
+        ISBLANK ( VT ), BLANK (),
+        CONTAINSSTRING ( VT, "Positive" ),
+            CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ), GL[Amount] > 0 ),
+        CONTAINSSTRING ( VT, "Negative" ),
+            CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ), GL[Amount] < 0 ),
+        CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ) )
+    )
+RETURN SignRule * Base
+
+// Format: #,##0.00 | Folder: 03 Cash Flow and SoCE
+CF Opening Balance =
+VAR Accts = VALUES ( CashFlow_St[Account_key] )
+VAR MinDate = MIN ( Calendar[Date] )
+RETURN IF ( ISBLANK ( MinDate ), BLANK (),
+    CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ),
+        FILTER ( ALL ( Calendar ), Calendar[Date] < MinDate ) ) )
+
+// Format: #,##0.00 | Folder: 03 Cash Flow and SoCE
+CF Closing Balance =
+VAR Accts = VALUES ( CashFlow_St[Account_key] )
+VAR MaxDate = MAX ( Calendar[Date] )
+RETURN IF ( ISBLANK ( MaxDate ), BLANK (),
+    CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ),
+        FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate ) ) )
+
+// Format: #,##0.00 | Folder: 03 Cash Flow and SoCE
+// SUMX over CF_MapKey so section/type totals are not blank (SELECTEDVALUE-safe).
+Cash Flow Amount =
+SUMX (
+    VALUES ( CashFlow_St[CF_MapKey] ),
+    CALCULATE (
+        VAR VT = SELECTEDVALUE ( CashFlow_St[ValueType] )
+        VAR SignRule = SELECTEDVALUE ( CashFlow_St[SignRule], 1 )
+        VAR Accts = VALUES ( CashFlow_St[Account_key] )
+        VAR Base =
+            SWITCH (
+                TRUE (),
+                ISBLANK ( VT ), BLANK (),
+                VT = "Opening_balance", [CF Opening Balance],
+                VT = "Closing_balance", [CF Closing Balance],
+                CONTAINSSTRING ( VT, "Positive" ),
+                    CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ), GL[Amount] > 0 ),
+                CONTAINSSTRING ( VT, "Negative" ),
+                    CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ), GL[Amount] < 0 ),
+                CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ) )
+            )
+        RETURN
+            IF (
+                VT IN { "Opening_balance", "Closing_balance" },
+                Base,
+                SignRule * Base
+            )
+    )
+)
+
+// Format: #,##0.00 | Folder: 03 Cash Flow and SoCE
+Operating Cash Flow =
+CALCULATE ( [Cash Flow Amount], CashFlow_St[CF_Section] = "Operating" )
+
+// Format: #,##0.00 | Folder: 03 Cash Flow and SoCE
+Investing Cash Flow =
+CALCULATE ( [Cash Flow Amount], CashFlow_St[CF_Section] = "Investing" )
+
+// Format: #,##0.00 | Folder: 03 Cash Flow and SoCE
+Financing Cash Flow =
+CALCULATE ( [Cash Flow Amount], CashFlow_St[CF_Section] = "Financing" )
+
+// Format: #,##0.00 | Folder: 03 Cash Flow and SoCE
+Net Cash Flow =
+[Operating Cash Flow] + [Investing Cash Flow] + [Financing Cash Flow]
+
+// Format: #,##0.00 | Folder: 03 Cash Flow and SoCE
+SoCE Period Movement =
+VAR Accts = VALUES ( SoCE_St[Account_key] )
+VAR BT = SELECTEDVALUE ( SoCE_St[Balancetype] )
+VAR SignRule = SELECTEDVALUE ( SoCE_St[SignRule], 1 )
+VAR Base =
+    SWITCH (
+        TRUE (),
+        ISBLANK ( BT ), BLANK (),
+        BT = "FTP_positive",
+            CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ), GL[Amount] > 0 ),
+        BT = "FTP_negative",
+            CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ), GL[Amount] < 0 ),
+        BT IN { "FTP", "TBDL" },
+            CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ) ),
+        BLANK ()
+    )
+RETURN SignRule * Base
+
+// Format: #,##0.00 | Folder: 03 Cash Flow and SoCE
+SoCE Opening Balance =
+VAR Accts = VALUES ( SoCE_St[Account_key] )
+VAR MinDate = MIN ( Calendar[Date] )
+RETURN IF ( ISBLANK ( MinDate ), BLANK (),
+    CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ),
+        FILTER ( ALL ( Calendar ), Calendar[Date] < MinDate ) ) )
+
+// Format: #,##0.00 | Folder: 03 Cash Flow and SoCE
+SoCE Closing Balance =
+VAR Accts = VALUES ( SoCE_St[Account_key] )
+VAR MaxDate = MAX ( Calendar[Date] )
+RETURN IF ( ISBLANK ( MaxDate ), BLANK (),
+    CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ),
+        FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate ) ) )
+
+// Format: #,##0.00 | Folder: 03 Cash Flow and SoCE
+SoCE Amount =
+VAR BT = SELECTEDVALUE ( SoCE_St[Balancetype] )
+RETURN SWITCH ( TRUE (),
+    ISBLANK ( BT ), BLANK (),
+    BT = "Opening_balance", [SoCE Opening Balance],
+    BT = "Closing_balance", [SoCE Closing Balance],
+    [SoCE Period Movement] )
+
+// Format: #,##0.00 | Folder: 04 Time Intelligence
+PY Amount =
+CALCULATE ( [IS Amount], SAMEPERIODLASTYEAR ( Calendar[Date] ) )
+
+// Format: #,##0.00 | Folder: 04 Time Intelligence
+Actuals PY =
+[PY Amount]
+
+// Format: #,##0.00 | Folder: 04 Time Intelligence
+YoY Variance =
+[Actuals] - [PY Amount]
+
+// Format: 0.0% | Folder: 04 Time Intelligence
+YoY Growth Pct =
+DIVIDE ( [Actuals] - [PY Amount], ABS ( [PY Amount] ) )
+
+// Format: #,##0.00 | Folder: 04 Time Intelligence
+YTD Amount =
+TOTALYTD ( [IS Amount], Calendar[Date] )
+
+// Format: 0.0% | Folder: 04 Time Intelligence
+MoM Pct =
+VAR Curr = [IS Amount]
+VAR Prev = CALCULATE ( [IS Amount], DATEADD ( Calendar[Date], -1, MONTH ) )
+RETURN DIVIDE ( Curr - Prev, ABS ( Prev ) )
+
+// Format: #,##0.00 | Folder: 04 Time Intelligence
+Revenue PY =
+CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( Calendar[Date] ) )
+
+// Format: #,##0.00 | Folder: 04 Time Intelligence
+Revenue YoY Var =
+[Revenue] - [Revenue PY]
+
+// Format: 0.0% | Folder: 04 Time Intelligence
+Revenue YoY Pct =
+DIVIDE ( [Revenue] - [Revenue PY], ABS ( [Revenue PY] ) )
+
+// Format: #,##0.00 | Folder: 04 Time Intelligence
+Revenue YTD =
+TOTALYTD ( [Revenue], Calendar[Date] )
+
+// Format: #,##0.00 | Folder: 04 Time Intelligence
+Gross Profit PY =
+CALCULATE ( [Gross Profit], SAMEPERIODLASTYEAR ( Calendar[Date] ) )
+
+// Format: 0.0% | Folder: 04 Time Intelligence
+Gross Profit YoY Pct =
+DIVIDE ( [Gross Profit] - [Gross Profit PY], ABS ( [Gross Profit PY] ) )
+
+// Format: #,##0.00 | Folder: 04 Time Intelligence
+Net Profit PY =
+CALCULATE ( [Net Profit], SAMEPERIODLASTYEAR ( Calendar[Date] ) )
+
+// Format: #,##0.00 | Folder: 04 Time Intelligence
+Net Profit YoY Var =
+[Net Profit] - [Net Profit PY]
+
+// Format: 0.0% | Folder: 04 Time Intelligence
+Net Profit YoY Pct =
+DIVIDE ( [Net Profit] - [Net Profit PY], ABS ( [Net Profit PY] ) )
+
+// Format: #,##0.00 | Folder: 04 Time Intelligence
+Net Profit YTD =
+TOTALYTD ( [Net Profit], Calendar[Date] )
+
+// Format: #,##0.00 | Folder: 04 Time Intelligence
+Cash Balance PY =
+VAR MaxDate = MAX ( Calendar[Date] )
+VAR PyDate = IF ( ISBLANK ( MaxDate ), BLANK (), DATE ( YEAR ( MaxDate ) - 1, MONTH ( MaxDate ), DAY ( MaxDate ) ) )
+RETURN IF ( ISBLANK ( PyDate ), BLANK (),
+    CALCULATE (
+        [Total Amount],
+        'Chart of Accounts'[Account] = "Cash & Cash Equivalents",
+        FILTER ( ALL ( Calendar ), Calendar[Date] <= PyDate )
+    ) )
+
+// Format: 0.0% | Folder: 04 Time Intelligence
+Cash Balance YoY Pct =
+DIVIDE ( [Cash Balance] - [Cash Balance PY], ABS ( [Cash Balance PY] ) )
+
+// Format: #,##0.00 | Folder: 05 Waterfall
+PnL Bridge Amount =
+VAR S = SELECTEDVALUE ( PnL_Bridge[Step] )
+RETURN SWITCH (
+    S,
+    "Revenue", [Revenue],
+    "COGS", [COGS],
+    "Gross Profit", [Gross Profit],
+    "Operating Expenses", [OPEX Total],
+    "Operating Profit", [Operating Profit],
+    "Non-Operating", [Non Operating Net],
+    "Interest and Tax", [Interest and Tax],
+    "Net Profit", [Net Profit],
+    BLANK ()
+)
+
+// Format: @ | Folder: 05 Waterfall
+Selected Period Label =
+VAR MinD = MIN ( Calendar[Date] )
+VAR MaxD = MAX ( Calendar[Date] )
+RETURN IF ( ISBLANK ( MinD ) || ISBLANK ( MaxD ), "All Dates",
+    FORMAT ( MinD, "dd MMM yyyy" ) & " - " & FORMAT ( MaxD, "dd MMM yyyy" ) )

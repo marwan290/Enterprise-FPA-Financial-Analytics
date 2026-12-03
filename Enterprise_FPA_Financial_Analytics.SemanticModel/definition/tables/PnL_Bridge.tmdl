@@ -1,0 +1,51 @@
+table PnL_Bridge
+	lineageTag: e659be22-d4b2-4429-9a10-9dc89c1ca0a8
+
+	column Step
+		dataType: string
+		lineageTag: 81bc4c37-f84d-477a-b619-7745bdb6699d
+		summarizeBy: none
+		sourceColumn: Step
+		sortByColumn: StepSort
+
+		annotation SummarizationSetBy = User
+
+	column StepSort
+		dataType: int64
+		formatString: 0
+		lineageTag: 33dad9a9-f0ed-438f-851b-42c8c5651713
+		summarizeBy: none
+		sourceColumn: StepSort
+
+		annotation SummarizationSetBy = User
+
+	column IsTotal
+		dataType: boolean
+		lineageTag: 8155ad4e-7954-4a35-b63c-a1dbc02a8c2c
+		summarizeBy: none
+		sourceColumn: IsTotal
+
+		annotation SummarizationSetBy = User
+
+	partition PnL_Bridge = m
+		mode: import
+		source =
+				let
+				    Source = #table(
+				        type table [Step = text, StepSort = Int64.Type, IsTotal = logical],
+				        {
+				            {"Revenue", 1, false},
+				            {"COGS", 2, false},
+				            {"Gross Profit", 3, true},
+				            {"Operating Expenses", 4, false},
+				            {"Operating Profit", 5, true},
+				            {"Non-Operating", 6, false},
+				            {"Interest and Tax", 7, false},
+				            {"Net Profit", 8, true}
+				        }
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,12 @@
+relationship Rel_GL_Calendar
+	fromColumn: GL.Date
+	toColumn: Calendar.Date
+
+relationship Rel_GL_ChartOfAccounts
+	fromColumn: GL.Account_key
+	toColumn: 'Chart of Accounts'.Account_key
+
+relationship Rel_GL_Territory
+	fromColumn: GL.Territory_key
+	toColumn: Territory.Territory_key
+

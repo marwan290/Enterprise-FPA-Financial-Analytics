@@ -1,0 +1,145 @@
+table Calendar
+	lineageTag: 833c17ce-b2db-4969-b12a-ce1c995ea68c
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: f5aef124-21c2-44a9-90d0-7e22dce24733
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 56663eb8-b53a-498d-9492-a939959725a2
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = User
+
+	column Quarter
+		dataType: string
+		lineageTag: 29d60d49-46fb-47ac-9eb8-f422bca03829
+		summarizeBy: none
+		sourceColumn: Quarter
+		sortByColumn: QuarterNumber
+
+		annotation SummarizationSetBy = User
+
+	column QuarterLabel
+		dataType: string
+		lineageTag: 0a901b03-20f2-4a78-a71d-7cacc327a4ec
+		summarizeBy: none
+		sourceColumn: QuarterLabel
+		sortByColumn: QuarterNumber
+
+		annotation SummarizationSetBy = User
+
+	column QuarterNumber
+		dataType: int64
+		formatString: 0
+		lineageTag: 5dc758cc-22d1-44d0-bc4a-34c3527cd294
+		summarizeBy: none
+		sourceColumn: QuarterNumber
+
+		annotation SummarizationSetBy = User
+
+	column Month
+		dataType: string
+		lineageTag: 9eb14fb6-dab1-40f1-bc8a-6b663c61b74c
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: MonthNumber
+
+		annotation SummarizationSetBy = User
+
+	column MonthNumber
+		dataType: int64
+		formatString: 0
+		lineageTag: f79c3cb5-aee8-46b3-8781-ff3be1c2c9f1
+		summarizeBy: none
+		sourceColumn: MonthNumber
+
+		annotation SummarizationSetBy = User
+
+	column MonthYear
+		dataType: string
+		lineageTag: ceec96a4-6718-4ccf-9105-1bab5eda266c
+		summarizeBy: none
+		sourceColumn: MonthYear
+		sortByColumn: MonthYearSort
+
+		annotation SummarizationSetBy = User
+
+	column MonthYearSort
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f5eaf77f-ab0c-46a6-b870-e3f989dd269c
+		summarizeBy: none
+		sourceColumn: MonthYearSort
+
+		annotation SummarizationSetBy = User
+
+	column YearMonth
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: e49cac9b-b934-491c-abef-b461a052a4a7
+		summarizeBy: none
+		sourceColumn: YearMonth
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Day
+		dataType: string
+		lineageTag: 4064d2fa-945d-459f-9c23-f923353b2669
+		summarizeBy: none
+		sourceColumn: Day
+		sortByColumn: DayNumber
+
+		annotation SummarizationSetBy = User
+
+	column DayNumber
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c5cd3cd1-6846-410e-92a4-efc8fd848028
+		summarizeBy: none
+		sourceColumn: DayNumber
+
+		annotation SummarizationSetBy = User
+
+	partition Calendar = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(pDataFilePath), null, true),
+				    Calendar_Sheet = Source{[Item="Calendar", Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Calendar_Sheet, [PromoteAllScalars=true]),
+				    #"Selected Columns" = Table.SelectColumns(#"Promoted Headers", {"Date", "Year", "Quarter", "Month", "Day"}),
+				    #"Trimmed Text" = Table.TransformColumns(#"Selected Columns", {{"Quarter", each if _ = null then null else Text.Trim(Text.Clean(_)), type text}, {"Month", each if _ = null then null else Text.Trim(Text.Clean(_)), type text}, {"Day", each if _ = null then null else Text.Trim(Text.Clean(_)), type text}}),
+				    #"Changed Types" = Table.TransformColumnTypes(#"Trimmed Text", {{"Date", type date}, {"Year", Int64.Type}, {"Quarter", type text}, {"Month", type text}, {"Day", type text}}),
+				    #"Filtered Dates" = Table.SelectRows(#"Changed Types", each [Date] <> null),
+				    #"Removed Duplicates" = Table.Distinct(#"Filtered Dates", {"Date"}),
+				    #"Added MonthNumber" = Table.AddColumn(#"Removed Duplicates", "MonthNumber", each Date.Month([Date]), Int64.Type),
+				    #"Added QuarterNumber" = Table.AddColumn(#"Added MonthNumber", "QuarterNumber", each Date.QuarterOfYear([Date]), Int64.Type),
+				    #"Added DayNumber" = Table.AddColumn(#"Added QuarterNumber", "DayNumber", each Date.DayOfWeek([Date], Day.Monday) + 1, Int64.Type),
+				    #"Added MonthYear" = Table.AddColumn(#"Added DayNumber", "MonthYear", each Date.ToText([Date], "MMM yyyy"), type text),
+				    #"Added MonthYearSort" = Table.AddColumn(#"Added MonthYear", "MonthYearSort", each [Year] * 100 + [MonthNumber], Int64.Type),
+				    #"Added YearMonth" = Table.AddColumn(#"Added MonthYearSort", "YearMonth", each Date.StartOfMonth([Date]), type date),
+				    #"Added QuarterLabel" = Table.AddColumn(#"Added YearMonth", "QuarterLabel", each "Q" & Text.From([QuarterNumber]), type text),
+				    #"Reordered Columns" = Table.ReorderColumns(#"Added QuarterLabel", {"Date", "Year", "Quarter", "QuarterLabel", "QuarterNumber", "Month", "MonthNumber", "MonthYear", "MonthYearSort", "YearMonth", "Day", "DayNumber"}),
+				    Final = Table.Sort(#"Reordered Columns", {{"Date", Order.Ascending}})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

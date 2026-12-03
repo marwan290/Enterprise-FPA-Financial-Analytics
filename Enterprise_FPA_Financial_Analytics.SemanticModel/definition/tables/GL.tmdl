@@ -1,0 +1,110 @@
+table GL
+	lineageTag: 3d27c099-39da-4e76-b164-1fe7eeee2a9b
+
+	column EntryNo
+		dataType: double
+		formatString: 0.0
+		lineageTag: 233a986d-872e-446f-894e-336b6f76b497
+		summarizeBy: none
+		sourceColumn: EntryNo
+
+		annotation SummarizationSetBy = User
+
+	column EntryGroup
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 59d8f728-16c6-4fe1-8cc0-d3a644a93012
+		summarizeBy: none
+		sourceColumn: EntryGroup
+
+		annotation SummarizationSetBy = User
+
+	column EntryLeg
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f3405d71-004c-42ac-97d3-945fff23944b
+		summarizeBy: none
+		sourceColumn: EntryLeg
+
+		annotation SummarizationSetBy = User
+
+	column JournalKey
+		dataType: string
+		lineageTag: 1c0edce3-f2b7-4e5f-a5fc-8d7b6e252665
+		summarizeBy: none
+		sourceColumn: JournalKey
+
+		annotation SummarizationSetBy = User
+
+	column Date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 0e7b2ed5-d93e-4c3b-9d1c-746255698785
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Territory_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c8eef061-9c85-40cb-a80e-ca62b53aa127
+		summarizeBy: none
+		sourceColumn: Territory_key
+
+		annotation SummarizationSetBy = User
+
+	column Account_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 10369a09-b489-43a4-b29b-fa2c01be678a
+		summarizeBy: none
+		sourceColumn: Account_key
+
+		annotation SummarizationSetBy = User
+
+	column Details
+		dataType: string
+		lineageTag: cbfa897a-a071-4531-beac-abadb53835e1
+		summarizeBy: none
+		sourceColumn: Details
+
+		annotation SummarizationSetBy = User
+
+	column Amount
+		dataType: decimal
+		formatString: #,##0.00
+		lineageTag: 519e2a85-ce65-4cb5-87b3-c0175c5fb5f3
+		summarizeBy: sum
+		sourceColumn: Amount
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isCurrency":true}
+
+	partition GL = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(pDataFilePath), null, true),
+				    GL_Sheet = Source{[Item="GL", Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(GL_Sheet, [PromoteAllScalars=true]),
+				    #"Removed Junk Columns" = Table.SelectColumns(#"Promoted Headers", {"EntryNo", "Date", "Territory_key", "Account_key", "Details", "Amount"}),
+				    #"Trimmed Details" = Table.TransformColumns(#"Removed Junk Columns", {{"Details", each Text.Trim(Text.Clean(_)), type text}}),
+				    #"Filtered Valid Rows" = Table.SelectRows(#"Trimmed Details", each [EntryNo] <> null and [Date] <> null and [Territory_key] <> null and [Account_key] <> null and [Amount] <> null),
+				    #"Changed Types" = Table.TransformColumnTypes(#"Filtered Valid Rows", {{"EntryNo", type number}, {"Date", type date}, {"Territory_key", Int64.Type}, {"Account_key", Int64.Type}, {"Details", type text}, {"Amount", Currency.Type}}),
+				    #"Added EntryGroup" = Table.AddColumn(#"Changed Types", "EntryGroup", each Int64.From(Number.RoundDown([EntryNo], 0)), Int64.Type),
+				    #"Added EntryLeg" = Table.AddColumn(#"Added EntryGroup", "EntryLeg", each Int64.From(Number.Round(Number.Mod([EntryNo], 1) * 10, 0)), Int64.Type),
+				    #"Added JournalKey" = Table.AddColumn(#"Added EntryLeg", "JournalKey", each Text.Combine({Text.From([Territory_key]), Date.ToText([Date], "yyyy-MM-dd"), Text.From([EntryGroup])}, "|"), type text),
+				    Final = Table.ReorderColumns(#"Added JournalKey", {"EntryNo", "EntryGroup", "EntryLeg", "JournalKey", "Date", "Territory_key", "Account_key", "Details", "Amount"})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

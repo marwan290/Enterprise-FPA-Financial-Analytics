@@ -1,0 +1,595 @@
+table _Measures
+	lineageTag: a2a9e282-6d37-4b26-9202-843990f416f0
+
+	measure 'Total Amount' = SUM ( GL[Amount] )
+		formatString: #,##0.00
+		displayFolder: 00 Core Ledger
+		lineageTag: 67826dba-9a22-44d2-b270-09f767c9c1ea
+
+	measure 'Transaction Count' = COUNTROWS ( GL )
+		formatString: #,##0
+		displayFolder: 00 Core Ledger
+		lineageTag: 7c9e0f96-80b2-4804-a921-baa23dc9ac93
+
+	measure 'Journal Count' = DISTINCTCOUNT ( GL[JournalKey] )
+		formatString: #,##0
+		displayFolder: 00 Core Ledger
+		lineageTag: 733192d3-fc4c-4138-873c-a3f9f984e834
+
+	measure 'Reconciliation Check' =
+			VAR Assets = CALCULATE ( [Total Amount], 'Chart of Accounts'[Class] = "Assets" )
+			VAR LE = CALCULATE ( [Total Amount], 'Chart of Accounts'[Class] = "Liabilities and Owners Equity" )
+			RETURN Assets - LE
+		formatString: #,##0.00
+		displayFolder: 00 Core Ledger
+		lineageTag: b4d4e346-0d0b-46a3-9dd7-4d7785be2c86
+
+	measure 'Debit Amount' = SUMX ( FILTER ( GL, GL[Amount] < 0 ), - GL[Amount] )
+		formatString: #,##0.00
+		displayFolder: 00 Core Ledger
+		lineageTag: 8f593f75-074c-4a1f-a078-ac37b99515f4
+
+	measure 'Credit Amount' = SUMX ( FILTER ( GL, GL[Amount] > 0 ), GL[Amount] )
+		formatString: #,##0.00
+		displayFolder: 00 Core Ledger
+		lineageTag: c0d89e01-3dae-42fc-8cd0-3f87fc1a8634
+
+	measure Revenue =
+			CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[Report] = "Profit and Loss",
+			    'Chart of Accounts'[SubClass] = "Sales"
+			)
+		formatString: #,##0.00
+		displayFolder: 01 Profit and Loss
+		lineageTag: 10e30137-14db-4316-a3f2-c45bcce6935f
+
+	measure COGS =
+			CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[Report] = "Profit and Loss",
+			    'Chart of Accounts'[Account_key] = 230
+			)
+		formatString: #,##0.00
+		displayFolder: 01 Profit and Loss
+		lineageTag: b29cbcb2-4ce8-498c-b94d-3aec71332039
+
+	measure 'Gross Profit' = [Revenue] + [COGS]
+		formatString: #,##0.00
+		displayFolder: 01 Profit and Loss
+		lineageTag: cccf52a5-d07a-4875-843c-0cb34368f236
+
+	measure 'Gross Margin Pct' = DIVIDE ( [Gross Profit], [Revenue] )
+		formatString: 0.0%
+		displayFolder: 01 Profit and Loss
+		lineageTag: 91a4eb6d-0cb8-4cbe-bd82-3511735bc9ff
+
+	measure 'Operating Expenses' =
+			CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[Report] = "Profit and Loss",
+			    'Chart of Accounts'[SubClass] = "Operating Expenses"
+			)
+		formatString: #,##0.00
+		displayFolder: 01 Profit and Loss
+		lineageTag: c977c593-8de5-49dd-be57-357f5711fd8f
+
+	measure DA =
+			CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[Report] = "Profit and Loss",
+			    'Chart of Accounts'[SubClass] = "Depreciation & Amortization"
+			)
+		formatString: #,##0.00
+		displayFolder: 01 Profit and Loss
+		lineageTag: 24b5ace7-3ed8-4f9d-8902-ad86d91bc1d1
+
+	measure 'OPEX Total' =
+			CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[Report] = "Profit and Loss",
+			    'Chart of Accounts'[Class] = "Operating account"
+			)
+		formatString: #,##0.00
+		displayFolder: 01 Profit and Loss
+		lineageTag: 83957f6b-0f84-4b34-8367-e78989369b08
+
+	measure 'Operating Profit' = [Gross Profit] + [OPEX Total]
+		formatString: #,##0.00
+		displayFolder: 01 Profit and Loss
+		lineageTag: eb48be15-bc67-4d9e-914c-008d596d6276
+
+	measure 'Non Operating Net' =
+			CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[Report] = "Profit and Loss",
+			    'Chart of Accounts'[Class] = "Non-operating"
+			)
+		formatString: #,##0.00
+		displayFolder: 01 Profit and Loss
+		lineageTag: 024f1062-63e2-44e1-89ab-598d07cf1fc9
+
+	measure 'Interest and Tax' =
+			CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[Report] = "Profit and Loss",
+			    'Chart of Accounts'[Class] = "Interest & Tax"
+			)
+		formatString: #,##0.00
+		displayFolder: 01 Profit and Loss
+		lineageTag: 58553a3f-d784-44c3-958f-9e3de2197cf9
+
+	measure 'Net Profit' =
+			CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[Report] = "Profit and Loss"
+			)
+		formatString: #,##0.00
+		displayFolder: 01 Profit and Loss
+		lineageTag: 588dbb6f-5630-487c-a7b6-b748c1a5b657
+
+	measure 'Net Margin Pct' = DIVIDE ( [Net Profit], [Revenue] )
+		formatString: 0.0%
+		displayFolder: 01 Profit and Loss
+		lineageTag: ce1ddaa1-9502-4612-9d2f-a9aaec575581
+
+	measure 'IS Amount' =
+			CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[Report] = "Profit and Loss"
+			)
+		formatString: #,##0.00
+		displayFolder: 01 Profit and Loss
+		lineageTag: 32126472-185b-4d7e-a520-15bdb57187af
+
+	measure Actuals = [IS Amount]
+		formatString: #,##0.00
+		displayFolder: 01 Profit and Loss
+		lineageTag: befc7666-805f-4106-bd57-87a8405f584a
+
+	measure 'Pct of Revenue' = DIVIDE ( [Total Amount], CALCULATE ( [Revenue], ALL ( 'Chart of Accounts' ) ) )
+		formatString: 0.0%
+		displayFolder: 01 Profit and Loss
+		lineageTag: 31ecfa42-211d-4fc5-b638-fa5d80560a5c
+
+	measure 'Expense Abs by Account' = CALCULATE ( ABS ( [Total Amount] ), 'Chart of Accounts'[Class] = "Operating account" )
+		formatString: #,##0.00
+		displayFolder: 01 Profit and Loss
+		lineageTag: 01933e4a-a0f2-493b-b73e-cbdcd485108e
+
+	measure 'Cumulative Balance' =
+			VAR MaxDate = MAX ( Calendar[Date] )
+			RETURN IF ( ISBLANK ( MaxDate ), BLANK (),
+			    CALCULATE ( [Total Amount], FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate ) ) )
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: 999f591e-4d83-499e-add7-0bbeeba8dfac
+
+	measure 'BS Cumulative Balance' =
+			VAR MaxDate = MAX ( Calendar[Date] )
+			RETURN IF ( ISBLANK ( MaxDate ), BLANK (),
+			    CALCULATE (
+			        [Total Amount],
+			        'Chart of Accounts'[Report] = "Balance Sheet",
+			        FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+			    ) )
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: a3b7b4b8-79be-4898-8ed3-6f0450232096
+
+	measure 'Total Assets' =
+			VAR MaxDate = MAX ( Calendar[Date] )
+			RETURN CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[Class] = "Assets",
+			    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+			)
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: 2be0eb8c-4b19-4b28-93dc-8fea6c2aa70a
+
+	measure 'Total Liabilities' =
+			VAR MaxDate = MAX ( Calendar[Date] )
+			RETURN CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[SubClass] = "Liabilities",
+			    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+			)
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: 1df3d2be-d0fe-4a79-b465-eb7a3b6e024b
+
+	measure 'Total Equity' =
+			VAR MaxDate = MAX ( Calendar[Date] )
+			RETURN CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[SubClass] = "Owners Equity",
+			    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+			)
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: 102acbf3-abaf-4b41-8840-27f462aa8daa
+
+	measure 'Liabilities And Equity' =
+			VAR MaxDate = MAX ( Calendar[Date] )
+			RETURN CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[Class] = "Liabilities and Owners Equity",
+			    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+			)
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: 82bd1a8e-2dfa-43d4-8fda-5d93298d32d9
+
+	measure 'Cash and Cash Equivalents' =
+			VAR MaxDate = MAX ( Calendar[Date] )
+			RETURN CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[Account] = "Cash & Cash Equivalents",
+			    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+			)
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: df716ba6-8dbf-4019-857e-7016e04b5051
+
+	measure 'Cash Balance' = [Cash and Cash Equivalents]
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: 39441d48-898e-446e-94cc-3bf6186df54a
+
+	measure 'Current Assets' =
+			VAR MaxDate = MAX ( Calendar[Date] )
+			RETURN CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[SubClass2] = "Current Assets",
+			    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+			)
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: ee5a442b-4ed5-404e-9d17-f7f1509b5b84
+
+	measure 'Current Liabilities' =
+			VAR MaxDate = MAX ( Calendar[Date] )
+			RETURN CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[SubClass2] = "Current Liabilities",
+			    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+			)
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: 6773f0f1-4904-444e-8a81-352ac3bdc47c
+
+	measure 'Working Capital' = [Current Assets] - [Current Liabilities]
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: 1e8e15cc-f46d-4c75-850d-51f251b59a14
+
+	measure 'CF Period Movement' =
+			VAR Accts = VALUES ( CashFlow_St[Account_key] )
+			VAR VT = SELECTEDVALUE ( CashFlow_St[ValueType] )
+			VAR SignRule = SELECTEDVALUE ( CashFlow_St[SignRule], 1 )
+			VAR Base =
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( VT ), BLANK (),
+			        CONTAINSSTRING ( VT, "Positive" ),
+			            CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ), GL[Amount] > 0 ),
+			        CONTAINSSTRING ( VT, "Negative" ),
+			            CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ), GL[Amount] < 0 ),
+			        CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ) )
+			    )
+			RETURN SignRule * Base
+		formatString: #,##0.00
+		displayFolder: 03 Cash Flow and SoCE
+		lineageTag: 17780ee2-e333-4d9d-9f25-dc419c489ee9
+
+	measure 'CF Opening Balance' =
+			VAR Accts = VALUES ( CashFlow_St[Account_key] )
+			VAR MinDate = MIN ( Calendar[Date] )
+			RETURN IF ( ISBLANK ( MinDate ), BLANK (),
+			    CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ),
+			        FILTER ( ALL ( Calendar ), Calendar[Date] < MinDate ) ) )
+		formatString: #,##0.00
+		displayFolder: 03 Cash Flow and SoCE
+		lineageTag: c94610db-6f62-4398-b971-f46f5ee80023
+
+	measure 'CF Closing Balance' =
+			VAR Accts = VALUES ( CashFlow_St[Account_key] )
+			VAR MaxDate = MAX ( Calendar[Date] )
+			RETURN IF ( ISBLANK ( MaxDate ), BLANK (),
+			    CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ),
+			        FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate ) ) )
+		formatString: #,##0.00
+		displayFolder: 03 Cash Flow and SoCE
+		lineageTag: a230fc79-d492-42a4-b863-5d24f6b0d503
+
+	measure 'Cash Flow Amount' =
+			SUMX (
+			    VALUES ( CashFlow_St[CF_MapKey] ),
+			    CALCULATE (
+			        VAR VT = SELECTEDVALUE ( CashFlow_St[ValueType] )
+			        VAR SignRule = SELECTEDVALUE ( CashFlow_St[SignRule], 1 )
+			        VAR Accts = VALUES ( CashFlow_St[Account_key] )
+			        VAR Base =
+			            SWITCH (
+			                TRUE (),
+			                ISBLANK ( VT ), BLANK (),
+			                VT = "Opening_balance", [CF Opening Balance],
+			                VT = "Closing_balance", [CF Closing Balance],
+			                CONTAINSSTRING ( VT, "Positive" ),
+			                    CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ), GL[Amount] > 0 ),
+			                CONTAINSSTRING ( VT, "Negative" ),
+			                    CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ), GL[Amount] < 0 ),
+			                CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ) )
+			            )
+			        RETURN
+			            IF (
+			                VT IN { "Opening_balance", "Closing_balance" },
+			                Base,
+			                SignRule * Base
+			            )
+			    )
+			)
+		formatString: #,##0.00
+		displayFolder: 03 Cash Flow and SoCE
+		lineageTag: 6bedd80f-351b-4016-936e-d0b8f4aabd38
+
+	measure 'Operating Cash Flow' = CALCULATE ( [Cash Flow Amount], CashFlow_St[CF_Section] = "Operating" )
+		formatString: #,##0.00
+		displayFolder: 03 Cash Flow and SoCE
+		lineageTag: 424e6fb8-0932-4b24-8495-ebea2fa78964
+
+	measure 'Investing Cash Flow' = CALCULATE ( [Cash Flow Amount], CashFlow_St[CF_Section] = "Investing" )
+		formatString: #,##0.00
+		displayFolder: 03 Cash Flow and SoCE
+		lineageTag: c9fff5e0-6640-4ddf-abcf-24ea258f526d
+
+	measure 'Financing Cash Flow' = CALCULATE ( [Cash Flow Amount], CashFlow_St[CF_Section] = "Financing" )
+		formatString: #,##0.00
+		displayFolder: 03 Cash Flow and SoCE
+		lineageTag: 36321c69-8fe4-41be-8b6b-a71f1f2210cb
+
+	measure 'SoCE Period Movement' =
+			VAR Accts = VALUES ( SoCE_St[Account_key] )
+			VAR BT = SELECTEDVALUE ( SoCE_St[Balancetype] )
+			VAR SignRule = SELECTEDVALUE ( SoCE_St[SignRule], 1 )
+			VAR Base =
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( BT ), BLANK (),
+			        BT = "FTP_positive",
+			            CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ), GL[Amount] > 0 ),
+			        BT = "FTP_negative",
+			            CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ), GL[Amount] < 0 ),
+			        BT IN { "FTP", "TBDL" },
+			            CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ) ),
+			        BLANK ()
+			    )
+			RETURN SignRule * Base
+		formatString: #,##0.00
+		displayFolder: 03 Cash Flow and SoCE
+		lineageTag: afd3caf8-d2e7-47e9-8c0e-c9697b36212d
+
+	measure 'SoCE Opening Balance' =
+			VAR Accts = VALUES ( SoCE_St[Account_key] )
+			VAR MinDate = MIN ( Calendar[Date] )
+			RETURN IF ( ISBLANK ( MinDate ), BLANK (),
+			    CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ),
+			        FILTER ( ALL ( Calendar ), Calendar[Date] < MinDate ) ) )
+		formatString: #,##0.00
+		displayFolder: 03 Cash Flow and SoCE
+		lineageTag: 0c35b50b-e2ca-4216-a3a2-9dbb8bd04d2d
+
+	measure 'SoCE Closing Balance' =
+			VAR Accts = VALUES ( SoCE_St[Account_key] )
+			VAR MaxDate = MAX ( Calendar[Date] )
+			RETURN IF ( ISBLANK ( MaxDate ), BLANK (),
+			    CALCULATE ( [Total Amount], TREATAS ( Accts, GL[Account_key] ),
+			        FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate ) ) )
+		formatString: #,##0.00
+		displayFolder: 03 Cash Flow and SoCE
+		lineageTag: d5dbd653-4284-4261-a5d6-64a4534c6e76
+
+	measure 'SoCE Amount' =
+			SUMX (
+			    VALUES ( SoCE_St[SoCE_MapKey] ),
+			    CALCULATE (
+			        VAR BT = SELECTEDVALUE ( SoCE_St[Balancetype] )
+			        RETURN SWITCH (
+			            TRUE (),
+			            ISBLANK ( BT ), BLANK (),
+			            BT = "Opening_balance", [SoCE Opening Balance],
+			            BT = "Closing_balance", [SoCE Closing Balance],
+			            [SoCE Period Movement]
+			        )
+			    )
+			)
+		formatString: #,##0.00
+		displayFolder: 03 Cash Flow and SoCE
+		lineageTag: c136266b-5e0e-497f-b1e1-235634b068b5
+
+	measure 'PY Amount' = CALCULATE ( [IS Amount], SAMEPERIODLASTYEAR ( Calendar[Date] ) )
+		formatString: #,##0.00
+		displayFolder: 04 Time Intelligence
+		lineageTag: 45217a79-8499-4049-9e14-2a6104431f3e
+
+	measure 'Actuals PY' = [PY Amount]
+		formatString: #,##0.00
+		displayFolder: 04 Time Intelligence
+		lineageTag: f4d5cb86-d699-4fa3-96c9-06abcedf2922
+
+	measure 'YoY Variance' = [Actuals] - [PY Amount]
+		formatString: #,##0.00
+		displayFolder: 04 Time Intelligence
+		lineageTag: c9abb906-c9f7-4d01-93a9-a233b8a2e823
+
+	measure 'YoY Growth Pct' = DIVIDE ( [Actuals] - [PY Amount], ABS ( [PY Amount] ) )
+		formatString: 0.0%
+		displayFolder: 04 Time Intelligence
+		lineageTag: 619be60e-6d71-4ae5-95d2-34b798a82278
+
+	measure 'YTD Amount' = TOTALYTD ( [IS Amount], Calendar[Date] )
+		formatString: #,##0.00
+		displayFolder: 04 Time Intelligence
+		lineageTag: 66ffced2-96fb-4925-aafb-729e4d12054a
+
+	measure 'MoM Pct' =
+			VAR Curr = [IS Amount]
+			VAR Prev = CALCULATE ( [IS Amount], DATEADD ( Calendar[Date], -1, MONTH ) )
+			RETURN DIVIDE ( Curr - Prev, ABS ( Prev ) )
+		formatString: 0.0%
+		displayFolder: 04 Time Intelligence
+		lineageTag: 95cfb8d0-da02-4d0b-b10c-a58160ce0e30
+
+	measure 'Revenue PY' = CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( Calendar[Date] ) )
+		formatString: #,##0.00
+		displayFolder: 04 Time Intelligence
+		lineageTag: 41f38a41-1f1b-4173-a1fb-2880563a9984
+
+	measure 'Revenue YoY Var' = [Revenue] - [Revenue PY]
+		formatString: #,##0.00
+		displayFolder: 04 Time Intelligence
+		lineageTag: 2776044e-5b0d-4ea8-9855-7fe3a198b3ae
+
+	measure 'Revenue YoY Pct' = DIVIDE ( [Revenue] - [Revenue PY], ABS ( [Revenue PY] ) )
+		formatString: 0.0%
+		displayFolder: 04 Time Intelligence
+		lineageTag: aa2ae1f5-684e-4193-b780-31f115a066c8
+
+	measure 'Revenue YTD' = TOTALYTD ( [Revenue], Calendar[Date] )
+		formatString: #,##0.00
+		displayFolder: 04 Time Intelligence
+		lineageTag: 16ce2360-dc89-44e6-bc34-62f1a32fc4ee
+
+	measure 'Gross Profit PY' = CALCULATE ( [Gross Profit], SAMEPERIODLASTYEAR ( Calendar[Date] ) )
+		formatString: #,##0.00
+		displayFolder: 04 Time Intelligence
+		lineageTag: ab52a511-a412-43bd-bc6f-42a6b918b579
+
+	measure 'Gross Profit YoY Pct' = DIVIDE ( [Gross Profit] - [Gross Profit PY], ABS ( [Gross Profit PY] ) )
+		formatString: 0.0%
+		displayFolder: 04 Time Intelligence
+		lineageTag: 03d2b9e4-2802-4164-8954-609d4938f2f1
+
+	measure 'Net Profit PY' = CALCULATE ( [Net Profit], SAMEPERIODLASTYEAR ( Calendar[Date] ) )
+		formatString: #,##0.00
+		displayFolder: 04 Time Intelligence
+		lineageTag: bc8cd4e9-76b5-40c2-9ced-43e0b9fa8de8
+
+	measure 'Net Profit YoY Var' = [Net Profit] - [Net Profit PY]
+		formatString: #,##0.00
+		displayFolder: 04 Time Intelligence
+		lineageTag: f9220267-f001-4b5d-ac76-ac5cd4f4d7ba
+
+	measure 'Net Profit YoY Pct' = DIVIDE ( [Net Profit] - [Net Profit PY], ABS ( [Net Profit PY] ) )
+		formatString: 0.0%
+		displayFolder: 04 Time Intelligence
+		lineageTag: 9e43911e-dae1-4707-b0c2-54dbf395c651
+
+	measure 'Net Profit YTD' = TOTALYTD ( [Net Profit], Calendar[Date] )
+		formatString: #,##0.00
+		displayFolder: 04 Time Intelligence
+		lineageTag: 0294c022-5bf5-4e6b-8521-40d7a53f2a3f
+
+	measure 'Cash Balance PY' =
+			VAR MaxDate = MAX ( Calendar[Date] )
+			VAR PyDate = IF ( ISBLANK ( MaxDate ), BLANK (), DATE ( YEAR ( MaxDate ) - 1, MONTH ( MaxDate ), DAY ( MaxDate ) ) )
+			RETURN IF ( ISBLANK ( PyDate ), BLANK (),
+			    CALCULATE (
+			        [Total Amount],
+			        'Chart of Accounts'[Account] = "Cash & Cash Equivalents",
+			        FILTER ( ALL ( Calendar ), Calendar[Date] <= PyDate )
+			    ) )
+		formatString: #,##0.00
+		displayFolder: 04 Time Intelligence
+		lineageTag: 083d6f1f-594e-4ce7-8cda-b1c3d9f1aa82
+
+	measure 'Cash Balance YoY Pct' = DIVIDE ( [Cash Balance] - [Cash Balance PY], ABS ( [Cash Balance PY] ) )
+		formatString: 0.0%
+		displayFolder: 04 Time Intelligence
+		lineageTag: 6c9ab547-271a-4b18-8eff-cbbd3795a171
+
+	measure 'PnL Bridge Amount' =
+			VAR S = SELECTEDVALUE ( PnL_Bridge[Step] )
+			RETURN SWITCH (
+			    S,
+			    "Revenue", [Revenue],
+			    "COGS", [COGS],
+			    "Gross Profit", [Gross Profit],
+			    "Operating Expenses", [OPEX Total],
+			    "Operating Profit", [Operating Profit],
+			    "Non-Operating", [Non Operating Net],
+			    "Interest and Tax", [Interest and Tax],
+			    "Net Profit", [Net Profit],
+			    BLANK ()
+			)
+		formatString: #,##0.00
+		displayFolder: 05 Waterfall
+		lineageTag: f021b39b-6a06-4f85-80ed-73687dee0cbf
+
+	measure 'Selected Period Label' =
+			VAR MinD = MIN ( Calendar[Date] )
+			VAR MaxD = MAX ( Calendar[Date] )
+			RETURN IF ( ISBLANK ( MinD ) || ISBLANK ( MaxD ), "All Dates",
+			    FORMAT ( MinD, "dd MMM yyyy" ) & " - " & FORMAT ( MaxD, "dd MMM yyyy" ) )
+		formatString: @
+		displayFolder: 05 Waterfall
+		lineageTag: 0c6e39f4-a3c9-44e5-9bad-f77ed276eb8c
+
+	measure 'Operating Margin Pct' = DIVIDE ( [Operating Profit], [Revenue] )
+		formatString: 0.0%
+		displayFolder: 01 Profit and Loss
+		lineageTag: 7c8e2f41-5a9b-4d1e-9f3a-2b6d8e0c1a44
+
+	measure 'Non Current Assets' =
+			VAR MaxDate = MAX ( Calendar[Date] )
+			RETURN CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[SubClass2] = "Non-Current Assets",
+			    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+			)
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: 9f2a1c80-44d6-4b7e-8c3f-61ae09d2b5e1
+
+	measure 'Long Term Liabilities' =
+			VAR MaxDate = MAX ( Calendar[Date] )
+			RETURN CALCULATE (
+			    [Total Amount],
+			    'Chart of Accounts'[SubClass2] = "Long Term Liabilities",
+			    FILTER ( ALL ( Calendar ), Calendar[Date] <= MaxDate )
+			)
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: b4e7d912-0c5a-4f8d-a1e2-77c3b9f0d846
+
+	measure 'Balance Check' = [Total Assets] - [Liabilities And Equity]
+		formatString: #,##0.00
+		displayFolder: 02 Balance Sheet
+		lineageTag: 5d81a0c3-2e9f-4b1a-9c47-8f6e5d2a1b30
+
+	measure 'Net Cash Flow' = [Operating Cash Flow] + [Investing Cash Flow] + [Financing Cash Flow]
+		formatString: #,##0.00
+		displayFolder: 03 Cash Flow and SoCE
+		lineageTag: e2a9c7b4-1f58-4d03-8a6e-0c4b9d7f2e15
+
+	column MeasureHelper
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: eac3068e-6180-400d-a8d0-5d403190cb90
+		summarizeBy: none
+		sourceColumn: MeasureHelper
+
+		annotation SummarizationSetBy = User
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [MeasureHelper = Int64.Type], {{1}})
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

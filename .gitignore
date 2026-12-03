@@ -1,0 +1,37 @@
+# Power BI Desktop local / cache (machine-specific, regenerable)
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# Python / tooling
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+.env.*
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.temp
+*~
+*.bak
+*.swp
+.idea/
+.vscode/
+*.code-workspace
+
+# Logs & dumps
+*.log
+*.etl
+*.dmp
+
+# Duplicate / archive copies of source data (keep the .xlsx)
+*.xlsx.zip
+*.xls.zip
+
+# Optional local screenshots staging (commit final images under docs/screenshots/)
+_screenshots_raw/

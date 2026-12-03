@@ -1,0 +1,55 @@
+table Territory
+	lineageTag: 4536d670-eacd-41c1-8416-d03f57ac459d
+
+	column Territory_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 7ea4e1c0-21fa-4ee3-96e9-d3f63c02c6d3
+		summarizeBy: none
+		sourceColumn: Territory_key
+
+		annotation SummarizationSetBy = User
+
+	column Country
+		dataType: string
+		lineageTag: 579669bd-48c0-411c-a990-3aa0fd903907
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = User
+
+	column Region
+		dataType: string
+		lineageTag: 5a9f9c23-2e13-4d32-81a3-70704cf02422
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = User
+
+	column TerritoryLabel
+		dataType: string
+		lineageTag: 4bb05d9d-4c66-4ff2-bd73-4a6abfdc8518
+		summarizeBy: none
+		sourceColumn: TerritoryLabel
+
+		annotation SummarizationSetBy = User
+
+	partition Territory = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(pDataFilePath), null, true),
+				    Territory_Sheet = Source{[Item="Territory", Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Territory_Sheet, [PromoteAllScalars=true]),
+				    #"Selected Columns" = Table.SelectColumns(#"Promoted Headers", {"Territory_key", "Country", "Region"}),
+				    #"Trimmed Text" = Table.TransformColumns(#"Selected Columns", {{"Country", each if _ = null then null else Text.Trim(Text.Clean(_)), type text}, {"Region", each if _ = null then null else Text.Trim(Text.Clean(_)), type text}}),
+				    #"Changed Types" = Table.TransformColumnTypes(#"Trimmed Text", {{"Territory_key", Int64.Type}, {"Country", type text}, {"Region", type text}}),
+				    #"Filtered Rows" = Table.SelectRows(#"Changed Types", each [Territory_key] <> null),
+				    #"Removed Duplicates" = Table.Distinct(#"Filtered Rows", {"Territory_key"}),
+				    #"Added TerritoryLabel" = Table.AddColumn(#"Removed Duplicates", "TerritoryLabel", each [Country] & " (" & [Region] & ")", type text),
+				    Final = Table.Sort(#"Added TerritoryLabel", {{"Territory_key", Order.Ascending}})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+
